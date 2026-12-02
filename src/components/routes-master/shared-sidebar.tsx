@@ -1,4 +1,3 @@
-import { useRef, useState } from "react";
 import {
   Bell,
   ChartPie,
@@ -20,383 +19,73 @@ interface SharedSidebarProps {
     | "Settings"
     | "Routes"
     | "DesignSystem";
-  activeDashboardKey?:
-    | "dashboard"
-    | "transport-operations"
-    | "transport-operations-v2"
-    | "transport-operations-v3"
-    | "trip-dashboard"
-    | "moe-kpi"
-    | "incident-location"
-    | "iot-incident-operation"
-    | "safety-incident-operation";
+  activeDashboardKey?: string;
   defaultMenuOpen?: boolean;
 }
 
-const DASHBOARD_MENU_ITEMS: Array<{
-  key: NonNullable<SharedSidebarProps["activeDashboardKey"]>;
-  label: string;
-  href: string;
-}> = [
-  { key: "dashboard", label: "Dashboard", href: "/dashboard" },
-  {
-    key: "transport-operations",
-    label: "Transport Operations",
-    href: "/dashboard/transport-operations",
-  },
-  {
-    key: "transport-operations-v2",
-    label: "Transport Operations V2",
-    href: "/dashboard/transport-operations-v2",
-  },
-  {
-    key: "transport-operations-v3",
-    label: "Transport Operations V3",
-    href: "/dashboard/transport-operations-v3",
-  },
-  { key: "trip-dashboard", label: "Trip Dashboard", href: "/dashboard/trip-dashboard" },
-  { key: "moe-kpi", label: "MOE KPI Dashboard", href: "/dashboard/moe-kpi" },
-  {
-    key: "incident-location",
-    label: "Incident Location Dashboard",
-    href: "/dashboard/incident-location",
-  },
-  {
-    key: "iot-incident-operation",
-    label: "IOT Incident Operation",
-    href: "/dashboard/iot-incident-operation",
-  },
-  {
-    key: "safety-incident-operation",
-    label: "Safety Incident Operation",
-    href: "/dashboard/safety-incident-operation",
-  },
-];
+const NAV_ITEMS = [
+  { key: "Dashboard", label: "Dashboard", icon: Gauge },
+  { key: "Tracking", label: "Tracking", icon: MapPin },
+  { key: "Reports", label: "Reports", icon: FileText },
+  { key: "Chart", label: "Chart", icon: ChartPie },
+  { key: "Settings", label: "Settings", icon: Settings },
+] as const;
 
-const SETTINGS_CATEGORIES: Record<
-  string,
-  Array<{ label: string; href: string | null }>
-> = {
-  General: [
-    { label: "Transporter", href: null },
-    { label: "Sub Users", href: null },
-    { label: "Branch", href: null },
-    { label: "Vehicle", href: null },
-    { label: "Driver", href: null },
-    { label: "Alert", href: null },
-    { label: "Class", href: null },
-    { label: "Division", href: null },
-    { label: "Academic Year", href: null },
-    { label: "Reminder Rule", href: null },
-  ],
-  Master: [
-    { label: "Student", href: null },
-    { label: "Create Trips", href: "/" },
-    { label: "Route", href: "/routes" },
-    { label: "Trip Schedules", href: null },
-    { label: "Route Optimization", href: null },
-    { label: "Holiday", href: null },
-    { label: "Expense", href: null },
-    { label: "Vehicle Group", href: null },
-    { label: "Allocated Users", href: null },
-    { label: "Announcement", href: null },
-    { label: "Temporary Tracking", href: null },
-    { label: "Bulk Trip Modification", href: null },
-    { label: "Address", href: null },
-    { label: "Geofence", href: null },
-  ],
-  Tire: [
-    { label: "Tire", href: null },
-    { label: "Define Axle", href: null },
-    { label: "Pressure Sensor", href: null },
-    { label: "Tire Inspection", href: null },
-  ],
-  Technician: [{ label: "Manage Technician", href: null }],
-  "Transport Tariff": [
-    { label: "Transport Tariff Plan", href: null },
-    { label: "Define Transport Fees", href: null },
-  ],
-  DVIR: [{ label: "Manage DVIR", href: null }],
-};
-
-export function SharedSidebar({
-  activeModule = "Settings",
-  activeDashboardKey,
-  defaultMenuOpen = false,
-}: SharedSidebarProps) {
-  const [isDashboardFlyoutOpen, setIsDashboardFlyoutOpen] = useState(false);
-  const [isSettingsFlyoutOpen, setIsSettingsFlyoutOpen] = useState(defaultMenuOpen);
-  const [selectedPrimary, setSelectedPrimary] = useState<string | null>(
-    defaultMenuOpen ? "Master" : null
-  );
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dashboardCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const cancelDashboardClose = () => {
-    if (dashboardCloseTimerRef.current) {
-      clearTimeout(dashboardCloseTimerRef.current);
-      dashboardCloseTimerRef.current = null;
-    }
-  };
-
-  const openDashboardFlyout = () => {
-    cancelDashboardClose();
-    setIsSettingsFlyoutOpen(false);
-    setIsDashboardFlyoutOpen(true);
-  };
-
-  const scheduleDashboardClose = () => {
-    cancelDashboardClose();
-    dashboardCloseTimerRef.current = setTimeout(() => {
-      setIsDashboardFlyoutOpen(false);
-    }, 130);
-  };
-
-  const primaryMenuItems = [
-    { id: "General", label: "General", hasChevron: true },
-    { id: "Master", label: "Master", hasChevron: true },
-    { id: "Tire", label: "Tire", hasChevron: true },
-    { id: "Technician", label: "Technician", hasChevron: true },
-    { id: "Transport Tariff", label: "Transport Tariff", hasChevron: true },
-    { id: "DVIR", label: "DVIR", hasChevron: true },
-  ];
-
-  const cancelClose = () => {
-    if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  };
-
-  const openFlyout = () => {
-    cancelClose();
-    setIsSettingsFlyoutOpen(true);
-  };
-
-  const scheduleClose = () => {
-    cancelClose();
-    closeTimerRef.current = setTimeout(() => {
-      setIsSettingsFlyoutOpen(false);
-      setSelectedPrimary(null);
-    }, 130);
-  };
-
-  const secondaryItems = selectedPrimary ? SETTINGS_CATEGORIES[selectedPrimary] || [] : [];
-  const selectedPrimaryIndex = primaryMenuItems.findIndex((i) => i.id === selectedPrimary);
-
+export function SharedSidebar({ activeModule = "Dashboard" }: SharedSidebarProps) {
   return (
-    <aside className="sb-sidebar" aria-label="Main navigation">
-      {/* 1. Black circular logo mark */}
-      <a href="/tracking" className="no-underline">
-        <div className="sb-brand-mark-circle" title="Uffizio SmartBus">
-          <span>uffizio</span>
-          <span className="sb-brand-play" />
+    <aside
+      aria-label="Sidebar preview"
+      className="fixed top-0 left-0 bottom-0 w-[86px] bg-[#07163d] text-white flex flex-col justify-between z-40 pointer-events-none select-none shadow-[2px_0_6px_rgba(0,0,0,0.18)]"
+      style={{ fontFamily: '"Open Sans", sans-serif' }}
+    >
+      {/* Top Section: Brand + Quick Icons + Main Navigation */}
+      <div className="flex flex-col items-center w-full">
+        {/* Uffizio Brand Mark */}
+        <div className="w-full h-[54px] flex items-center justify-center border-b border-white/10">
+          <span className="text-[17px] font-extrabold tracking-tight text-white flex items-center">
+            uffizio
+            <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#009AF0] ml-0.5 mb-2" />
+          </span>
         </div>
-      </a>
 
-      {/* 2. User profile & Notification bell icons */}
-      <div className="sb-account-icons">
-        <button
-          type="button"
-          className="sb-side-account-btn"
-          aria-label="User profile"
-          title="User profile"
-        >
-          <UserRound />
-        </button>
-        <button
-          type="button"
-          className="sb-side-account-btn"
-          aria-label="Notifications"
-          title="Notifications"
-        >
-          <Bell />
-          <span className="sb-notification-badge">1</span>
-        </button>
+        {/* User + Bell Row */}
+        <div className="w-full py-3 px-3 flex items-center justify-around border-b border-white/10 text-white/85">
+          <UserRound className="w-[18px] h-[18px]" strokeWidth={1.8} />
+          <div className="relative">
+            <Bell className="w-[18px] h-[18px]" strokeWidth={1.8} />
+            <span className="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#ff4545] text-white text-[9px] font-bold flex items-center justify-center leading-none">
+              1
+            </span>
+          </div>
+        </div>
+
+        {/* Module Navigation Items */}
+        <nav className="w-full flex flex-col items-center pt-1">
+          {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
+            const isActive = activeModule === key;
+            return (
+              <div
+                key={key}
+                className={`w-full py-3.5 px-2 flex flex-col items-center justify-center gap-1.5 transition-colors ${
+                  isActive
+                    ? "bg-[#1542b7] text-white border-l-[3px] border-[#009AF0]"
+                    : "text-white/75"
+                }`}
+              >
+                <Icon className="w-[21px] h-[21px]" strokeWidth={1.75} />
+                <span className="text-[11px] font-semibold leading-none tracking-[0.1px]">
+                  {label}
+                </span>
+              </div>
+            );
+          })}
+        </nav>
       </div>
 
-      {/* 3. Main vertical nav buttons */}
-      <nav className="sb-nav-list">
-        {/* Dashboard with Royal-Blue Hover/Click Flyout */}
-        <div
-          className="relative w-full"
-          onMouseEnter={openDashboardFlyout}
-          onMouseLeave={scheduleDashboardClose}
-        >
-          <button
-            type="button"
-            className={`sb-nav-item ${
-              isDashboardFlyoutOpen || (activeModule === "Dashboard" && !isSettingsFlyoutOpen)
-                ? "is-selected"
-                : ""
-            }`}
-            title="Dashboard"
-            onClick={() => setIsDashboardFlyoutOpen((prev) => !prev)}
-          >
-            <Gauge />
-            <span>Dashboard</span>
-          </button>
-
-          {isDashboardFlyoutOpen && (
-            <div
-              className="sb-dashboard-flyout"
-              onMouseEnter={cancelDashboardClose}
-              onMouseLeave={scheduleDashboardClose}
-            >
-              <ul className="sb-dashboard-flyout-list">
-                {DASHBOARD_MENU_ITEMS.map((item) => {
-                  const isCurrent = activeDashboardKey === item.key;
-                  return (
-                    <li key={item.key} className={isCurrent ? "is-active" : ""}>
-                      <a href={item.href}
-                        className="sb-dashboard-flyout-link"
-                        title={item.label}
-                        onClick={() => setIsDashboardFlyoutOpen(false)}
-                      >
-                        {item.label}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-        </div>
-
-        {/* Tracking -> Live Tracking Screen */}
-        <a href="/tracking" className="w-full">
-          <button
-            type="button"
-            className={`sb-nav-item ${activeModule === "Tracking" && !isSettingsFlyoutOpen ? "is-selected" : ""}`}
-            title="Live Tracking"
-            onClick={() => setIsSettingsFlyoutOpen(false)}
-          >
-            <MapPin />
-            <span>Tracking</span>
-          </button>
-        </a>
-
-        {/* Reports */}
-        <button
-          type="button"
-          className={`sb-nav-item ${activeModule === "Reports" ? "is-selected" : ""}`}
-          title="Reports"
-        >
-          <FileText />
-          <span>Reports</span>
-        </button>
-
-        {/* Chart */}
-        <button
-          type="button"
-          className={`sb-nav-item ${activeModule === "Chart" ? "is-selected" : ""}`}
-          title="Chart"
-        >
-          <ChartPie />
-          <span>Chart</span>
-        </button>
-
-        {/* Settings button with Smooth 2-Tier Hover Cascading Flyout */}
-        <div
-          className="relative w-full"
-          onMouseEnter={openFlyout}
-          onMouseLeave={scheduleClose}
-        >
-          <button
-            type="button"
-            className={`sb-nav-item ${
-              isSettingsFlyoutOpen || activeModule === "Settings" || activeModule === "Routes"
-                ? "is-selected"
-                : ""
-            }`}
-            title="Settings"
-            onClick={() => setIsSettingsFlyoutOpen((prev) => !prev)}
-          >
-            <Settings />
-            <span>Settings</span>
-          </button>
-
-          {isSettingsFlyoutOpen && (
-            <div
-              className="sb-cascading-flyout"
-              onMouseEnter={cancelClose}
-              onMouseLeave={scheduleClose}
-            >
-              {/* Level 1: Settings Categories */}
-              <ul className="sb-flyout-l1">
-                {primaryMenuItems.map((item) => (
-                  <li
-                    key={item.id}
-                    className={selectedPrimary === item.id ? "is-active" : ""}
-                    onMouseEnter={() => setSelectedPrimary(item.id)}
-                    onClick={() => setSelectedPrimary(item.id)}
-                  >
-                    <span>{item.label}</span>
-                    {item.hasChevron && <span className="sb-flyout-chevron">&rsaquo;</span>}
-                  </li>
-                ))}
-              </ul>
-
-              {/* Level 2: Cascading Submenu aligned to hovered Level 1 row */}
-              {selectedPrimary && secondaryItems.length > 0 && (
-                <ul
-                  className="sb-flyout-l2"
-                  style={{ top: `${Math.max(0, selectedPrimaryIndex) * 40}px` }}
-                >
-                  {secondaryItems.map((sub, idx) => {
-                    const isCurrent =
-                      (sub.href === "/" && activeModule === "Dashboard") ||
-                      (sub.href === "/routes" && activeModule === "Routes");
-
-                    if (sub.href) {
-                      return (
-                        <li key={idx} className={isCurrent ? "is-active" : ""}>
-                          <a href={sub.href}
-                            className="sb-flyout-link"
-                            onClick={() => {
-                              setIsSettingsFlyoutOpen(false);
-                              setSelectedPrimary(null);
-                            }}
-                          >
-                            {sub.label}
-                          </a>
-                        </li>
-                      );
-                    }
-
-                    return (
-                      <li key={idx}>
-                        <span className="sb-flyout-link">{sub.label}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          )}
-        </div>
-      </nav>
-
-      {/* 4. Bottom Utilities: Design System + Support */}
-      <div className="sb-bottom-utilities">
-        <a href="/design-system" className="no-underline">
-          <button
-            type="button"
-            className={`sb-utility-btn ${activeModule === "DesignSystem" ? "is-selected" : ""}`}
-            aria-label="SmartBus Design System"
-            title="SmartBus Design System (/design-system)"
-          >
-            <LayoutGrid />
-          </button>
-        </a>
-        <button
-          type="button"
-          className="sb-utility-btn"
-          aria-label="Support"
-          title="Support"
-        >
-          <MessageCircle />
-        </button>
+      {/* Bottom Utility Icons */}
+      <div className="w-full pb-4 pt-3 border-t border-white/10 flex flex-col items-center gap-4 text-white/75">
+        <LayoutGrid className="w-[19px] h-[19px]" strokeWidth={1.75} />
+        <MessageCircle className="w-[19px] h-[19px]" strokeWidth={1.75} />
       </div>
     </aside>
   );
