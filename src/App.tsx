@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   FillAlertTriangle,
   FillArrowDownCircle,
@@ -567,7 +567,77 @@ export default function App() {
   const updateSpan = (key: WidgetKey, span: GridSpan) =>
     setSpans((prev) => ({ ...prev, [key]: span }));
 
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const prevRectsRef = useRef<Map<string, DOMRect> | null>(null);
+
+  const captureWidgetRects = () => {
+    const container = gridRef.current;
+    if (!container) return;
+    const rects = new Map<string, DOMRect>();
+    container.querySelectorAll<HTMLElement>("[data-widget-key]").forEach((el) => {
+      const k = el.dataset.widgetKey;
+      if (k) rects.set(k, el.getBoundingClientRect());
+    });
+    prevRectsRef.current = rects;
+  };
+
+  // Smooth 60fps FLIP glide animation when two widgets swap positions
+  useLayoutEffect(() => {
+    const prevRects = prevRectsRef.current;
+    const container = gridRef.current;
+    if (!prevRects || !container) return;
+    prevRectsRef.current = null;
+
+    const cleanups: Array<() => void> = [];
+    container.querySelectorAll<HTMLElement>("[data-widget-key]").forEach((el) => {
+      const k = el.dataset.widgetKey;
+      if (!k) return;
+      const oldRect = prevRects.get(k);
+      if (!oldRect) return;
+      const newRect = el.getBoundingClientRect();
+      const dx = oldRect.left - newRect.left;
+      const dy = oldRect.top - newRect.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+
+      el.style.transition = "none";
+      el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      el.style.willChange = "transform";
+      el.style.zIndex = "25";
+
+      // Force reflow so browser registers the inverted starting point
+      void el.offsetWidth;
+
+      el.style.transition = "transform 320ms cubic-bezier(0.22, 1, 0.36, 1)";
+      el.style.transform = "translate3d(0, 0, 0)";
+
+      const cleanup = () => {
+        el.style.transition = "";
+        el.style.transform = "";
+        el.style.willChange = "";
+        el.style.zIndex = "";
+      };
+      const onEnd = (ev: TransitionEvent) => {
+        if (ev.propertyName === "transform") {
+          el.removeEventListener("transitionend", onEnd);
+          cleanup();
+        }
+      };
+      el.addEventListener("transitionend", onEnd);
+      const timer = window.setTimeout(() => {
+        el.removeEventListener("transitionend", onEnd);
+        cleanup();
+      }, 360);
+      cleanups.push(() => {
+        window.clearTimeout(timer);
+        el.removeEventListener("transitionend", onEnd);
+      });
+    });
+
+    return () => cleanups.forEach((fn) => fn());
+  }, [widgetOrder]);
+
   const reorderWidgets = (fromKey: WidgetKey, toKey: WidgetKey) => {
+    captureWidgetRects();
     setWidgetOrder((prev) => {
       const fromIdx = prev.indexOf(fromKey);
       const toIdx = prev.indexOf(toKey);
@@ -597,10 +667,13 @@ export default function App() {
     return orderChanged || spanChanged;
   }, [widgetOrder, spans, rowSpans]);
 
-  const getDragProps = (key: WidgetKey): React.HTMLAttributes<HTMLElement> => {
+  const getDragProps = (
+    key: WidgetKey
+  ): React.HTMLAttributes<HTMLElement> & { "data-widget-key"?: WidgetKey } => {
     const isDragging = draggedKey === key;
     const isOver = dragOverKey === key && draggedKey !== key;
     return {
+      "data-widget-key": key,
       draggable: true,
       style: { order: widgetOrder.indexOf(key) },
       onDragStart: (e) => {
@@ -613,7 +686,8 @@ export default function App() {
         e.dataTransfer.dropEffect = "move";
         if (dragOverKey !== key) setDragOverKey(key);
       },
-      onDragLeave: () => {
+      onDragLeave: (e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
         if (dragOverKey === key) setDragOverKey(null);
       },
       onDrop: (e) => {
@@ -628,9 +702,9 @@ export default function App() {
         setDraggedKey(null);
         setDragOverKey(null);
       },
-      className: `${ROW_SPAN_CLASS[rowSpans[key]]} h-full relative group cursor-grab active:cursor-grabbing transition-all duration-150 ${
-        isDragging ? "opacity-45 scale-[0.985]" : ""
-      } ${isOver ? "ring-2 ring-[#1542b7] ring-offset-2 ring-offset-[#eceef2]" : ""}`,
+      className: `${ROW_SPAN_CLASS[rowSpans[key]]} h-full relative group cursor-grab active:cursor-grabbing transition-[opacity,box-shadow] duration-200 ease-out ${
+        isDragging ? "opacity-40" : ""
+      } ${isOver ? "ring-2 ring-[#1542b7] ring-offset-2 ring-offset-[#eceef2] shadow-[0_6px_18px_rgba(21,66,183,0.16)]" : ""}`,
     };
   };
 
@@ -754,6 +828,7 @@ export default function App() {
           {/* STRICT 4-COLUMN MODULAR GRID (Row 1 auto when Combined is top 4/4; all other rows 1H = 168px, 2H = 348px) */}
           <div className="p-3 bg-[#eceef2] flex-1 overflow-y-auto">
             <div
+              ref={gridRef}
               className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 auto-rows-min md:auto-rows-[184px] md:grid-flow-dense ${
                 widgetOrder[0] === "combined" && spans.combined === 4 ? "md:grid-rows-[auto]" : ""
               }`}
