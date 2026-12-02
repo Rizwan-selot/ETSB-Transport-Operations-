@@ -667,6 +667,103 @@ export default function App() {
     return orderChanged || spanChanged;
   }, [widgetOrder, spans, rowSpans]);
 
+  const dragStateRef = useRef<{
+    key: WidgetKey;
+    startX: number;
+    startY: number;
+    active: boolean;
+    sourceEl: HTMLElement;
+    ghostEl: HTMLElement | null;
+    overKey: WidgetKey | null;
+  } | null>(null);
+
+  const startPointerDrag = (key: WidgetKey, e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("button, select, input, a, option")) return;
+
+    const sourceEl = e.currentTarget;
+    dragStateRef.current = {
+      key,
+      startX: e.clientX,
+      startY: e.clientY,
+      active: false,
+      sourceEl,
+      ghostEl: null,
+      overKey: null,
+    };
+
+    const handleMove = (ev: PointerEvent) => {
+      const st = dragStateRef.current;
+      if (!st) return;
+      const dx = ev.clientX - st.startX;
+      const dy = ev.clientY - st.startY;
+
+      if (!st.active) {
+        if (Math.hypot(dx, dy) < 6) return;
+        st.active = true;
+        const rect = st.sourceEl.getBoundingClientRect();
+        const clone = st.sourceEl.cloneNode(true) as HTMLElement;
+        clone.removeAttribute("data-widget-key");
+        clone.style.position = "fixed";
+        clone.style.left = `${rect.left}px`;
+        clone.style.top = `${rect.top}px`;
+        clone.style.width = `${rect.width}px`;
+        clone.style.height = `${rect.height}px`;
+        clone.style.margin = "0";
+        clone.style.zIndex = "9999";
+        clone.style.pointerEvents = "none";
+        clone.style.opacity = "1";
+        clone.style.boxShadow = "0 20px 44px rgba(7, 22, 61, 0.24), 0 4px 12px rgba(7, 22, 61, 0.12)";
+        clone.style.willChange = "transform";
+        clone.style.transition = "box-shadow 180ms ease-out";
+        clone.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.02)`;
+        document.body.appendChild(clone);
+        st.ghostEl = clone;
+        document.body.style.userSelect = "none";
+        document.body.style.cursor = "grabbing";
+        setDraggedKey(st.key);
+      } else if (st.ghostEl) {
+        st.ghostEl.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.02)`;
+      }
+
+      const under = document
+        .elementFromPoint(ev.clientX, ev.clientY)
+        ?.closest<HTMLElement>("[data-widget-key]");
+      const overKey = (under?.dataset.widgetKey as WidgetKey | undefined) ?? null;
+      const nextOver = overKey && overKey !== st.key ? overKey : null;
+      if (st.overKey !== nextOver) {
+        st.overKey = nextOver;
+        setDragOverKey(nextOver);
+      }
+    };
+
+    const handleUp = () => {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      window.removeEventListener("pointercancel", handleUp);
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+
+      const st = dragStateRef.current;
+      dragStateRef.current = null;
+      if (!st) return;
+
+      if (st.ghostEl) {
+        st.ghostEl.remove();
+      }
+      if (st.active && st.overKey && st.overKey !== st.key) {
+        reorderWidgets(st.key, st.overKey);
+      }
+      setDraggedKey(null);
+      setDragOverKey(null);
+    };
+
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
+  };
+
   const getDragProps = (
     key: WidgetKey
   ): React.HTMLAttributes<HTMLElement> & { "data-widget-key"?: WidgetKey } => {
@@ -674,36 +771,12 @@ export default function App() {
     const isOver = dragOverKey === key && draggedKey !== key;
     return {
       "data-widget-key": key,
-      draggable: true,
       style: { order: widgetOrder.indexOf(key) },
-      onDragStart: (e) => {
-        setDraggedKey(key);
-        e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/plain", key);
-      },
-      onDragOver: (e) => {
-        e.preventDefault();
-        e.dataTransfer.dropEffect = "move";
-        if (dragOverKey !== key) setDragOverKey(key);
-      },
-      onDragLeave: (e) => {
-        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
-        if (dragOverKey === key) setDragOverKey(null);
-      },
-      onDrop: (e) => {
-        e.preventDefault();
-        if (draggedKey && draggedKey !== key) {
-          reorderWidgets(draggedKey, key);
-        }
-        setDraggedKey(null);
-        setDragOverKey(null);
-      },
-      onDragEnd: () => {
-        setDraggedKey(null);
-        setDragOverKey(null);
-      },
-      className: `${ROW_SPAN_CLASS[rowSpans[key]]} h-full relative group cursor-grab active:cursor-grabbing transition-[opacity,box-shadow] duration-200 ease-out ${
-        isDragging ? "opacity-40" : ""
+      onPointerDown: (e) => startPointerDrag(key, e),
+      className: `${ROW_SPAN_CLASS[rowSpans[key]]} h-full relative group cursor-grab active:cursor-grabbing select-none transition-[box-shadow] duration-150 ease-out ${
+        isDragging
+          ? "!bg-[#dfe5f2]/75 !bg-none !border-2 !border-dashed !border-[#8fa3cc] !shadow-none [&>*]:opacity-0"
+          : ""
       } ${isOver ? "ring-2 ring-[#1542b7] ring-offset-2 ring-offset-[#eceef2] shadow-[0_6px_18px_rgba(21,66,183,0.16)]" : ""}`,
     };
   };
