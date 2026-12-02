@@ -573,8 +573,7 @@ export default function App() {
       const toIdx = prev.indexOf(toKey);
       if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return prev;
       const next = [...prev];
-      const [moved] = next.splice(fromIdx, 1);
-      next.splice(toIdx, 0, moved);
+      [next[fromIdx], next[toIdx]] = [next[toIdx], next[fromIdx]];
       return next;
     });
   };
