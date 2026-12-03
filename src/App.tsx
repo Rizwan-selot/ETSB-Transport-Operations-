@@ -70,63 +70,63 @@ type WidgetKey =
 // Row 4 (1H): objectAlert(1×1) + tabletMessages(1×1) + schools(1×1) + buses(1×1) = 4
 // Rows 5-7 (3H): cycleGraph(3×3) on left + students(1×1), attendance(1×1), cancelled(1×1) stacked on right = 12
 const DEFAULT_SPANS: Record<WidgetKey, GridSpan> = {
-  combined: 2,
-  pickup: 1,
-  drop: 1,
-  studentEvents: 2,
+  pickup: 2,
+  drop: 2,
+  cycleGraph: 2,
   fleetUtil: 1,
   seatUtil: 1,
   totalKm: 1,
   avgSpeed: 1,
-  objectAlert: 1,
   tabletMessages: 1,
-  schools: 1,
-  buses: 1,
-  cycleGraph: 3,
+  objectAlert: 1,
+  combined: 2,
+  studentEvents: 2,
+  attendance: 2,
+  schools: 2,
+  buses: 2,
   students: 1,
-  attendance: 1,
   cancelled: 1,
 };
 
 const DEFAULT_ROW_SPANS: Record<WidgetKey, RowSpan> = {
-  combined: 1,
   pickup: 2,
   drop: 2,
-  studentEvents: 1,
+  cycleGraph: 2,
   fleetUtil: 1,
   seatUtil: 1,
   totalKm: 1,
   avgSpeed: 1,
-  objectAlert: 1,
   tabletMessages: 1,
+  objectAlert: 1,
+  combined: 1,
+  studentEvents: 1,
+  attendance: 1,
   schools: 1,
   buses: 1,
-  cycleGraph: 3,
   students: 1,
-  attendance: 1,
   cancelled: 1,
 };
 
 const DEFAULT_WIDGET_ORDER: WidgetKey[] = [
-  "combined",
   "pickup",
   "drop",
-  "studentEvents",
+  "cycleGraph",
   "fleetUtil",
   "seatUtil",
   "totalKm",
   "avgSpeed",
-  "objectAlert",
   "tabletMessages",
+  "objectAlert",
+  "combined",
+  "studentEvents",
+  "attendance",
   "schools",
   "buses",
-  "cycleGraph",
   "students",
-  "attendance",
   "cancelled",
 ];
 
-const LAYOUT_STORAGE_KEY = "etsb_transport_ops_v2_layout_v4";
+const LAYOUT_STORAGE_KEY = "etsb_transport_ops_v3_std_v2";
 
 const SPAN_CLASS: Record<GridSpan, string> = {
   1: "xl:col-span-1 md:col-span-1 col-span-1",
@@ -859,7 +859,7 @@ export default function App() {
       className="min-h-screen w-full pl-[86px] box-border bg-[#eceef2] text-[#222222]"
       style={{ fontFamily: '"Open Sans", "Open-Sans", sans-serif' }}
     >
-      <SharedSidebar activeModule="Dashboard" activeDashboardKey="transport-operations-v2" />
+      <SharedSidebar activeModule="Dashboard" activeDashboardKey="transport-operations-v3" />
 
       {/* Uffizio 10px 4-Side Outer Frame */}
       <div className="p-[10px] min-h-screen flex flex-col">
@@ -902,180 +902,84 @@ export default function App() {
           <div className="p-3 bg-[#eceef2] flex-1 overflow-y-auto">
             <div
               ref={gridRef}
-              className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 auto-rows-min md:auto-rows-[184px] md:grid-flow-dense ${
+              className={`grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-2.5 auto-rows-min md:auto-rows-[176px] md:grid-flow-dense ${
                 widgetOrder[0] === "combined" && spans.combined === 4 ? "md:grid-rows-[auto]" : ""
               }`}
             >
-              {/* 1. COMBINED DAILY EXECUTION & PLANNED TRIPS (4.2.3 + 4.1.17 · Default 4/4, adapts cleanly to 2/4) */}
+              {/* 1. COMBINED DAILY EXECUTION & PLANNED TRIPS (2x1 Standard Wide Card) */}
               <section
                 {...getDragProps("combined")}
-                className={`${SPAN_CLASS[spans.combined]} ${getDragProps("combined").className || ""} bg-gradient-to-r from-[#07163d] via-[#132c6b] to-[#234292] text-white rounded-[4px] shadow-[0px_1px_2px_#d2d2d2] ${
-                  spans.combined <= 2
-                    ? "px-4 py-3 flex items-center justify-between gap-5 overflow-hidden"
-                    : "p-3.5 flex flex-wrap items-center justify-between gap-4"
-                }`}
+                className={`${SPAN_CLASS[spans.combined]} ${getDragProps("combined").className || ""} bg-gradient-to-r from-[#07163d] via-[#132c6b] to-[#234292] text-white rounded-[4px] shadow-[0px_1px_2px_#d2d2d2] px-3.5 py-3 flex items-center justify-between gap-3 overflow-hidden`}
               >
                 <span title="Drag to move widget" className="pointer-events-none absolute top-2.5 right-2.5 z-10 text-blue-200/75 group-hover:text-white transition-colors">
                   <FillMove className="w-4 h-4" />
                 </span>
-                <div className={`flex items-center ${spans.combined === 2 ? "gap-4" : "gap-3.5"} min-w-0`}>
-                  <RingMeter
-                    percent={calc.combinedPct}
-                    color="#76bf2c"
-                    trackColor="rgba(255,255,255,0.18)"
-                    textColor="#ffffff"
-                    subColor="rgba(255,255,255,0.75)"
-                    size={spans.combined === 2 ? 104 : spans.combined === 1 ? 72 : 84}
-                    stroke={spans.combined === 2 ? 10 : 8}
-                    label="Combined"
-                  />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`${
-                          spans.combined === 1 ? "text-[12px]" : "text-[12px]"
-                        } uppercase tracking-wider text-blue-200 font-semibold truncate`}
-                      >
-                        Combined Daily Execution &amp; Planned Trips
-                      </span>
-                      
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="shrink-0">
+                    <RingMeter
+                      percent={calc.combinedPct}
+                      color="#76bf2c"
+                      trackColor="rgba(255,255,255,0.18)"
+                      textColor="#ffffff"
+                      subColor="rgba(255,255,255,0.75)"
+                      size={90}
+                      stroke={9}
+                      label="Combined"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] uppercase tracking-wider text-blue-200 font-semibold leading-tight">
+                      Combined Daily Trips
                     </div>
-                    <div className="flex items-baseline gap-2 mt-1 flex-wrap">
-                      <span
-                        className={`${
-                          spans.combined === 1 ? "text-[22px]" : "text-[26px]"
-                        } font-bold leading-none`}
-                      >
+                    <div className="flex items-baseline gap-1.5 mt-1 flex-wrap">
+                      <span className="text-[24px] font-bold leading-none">
                         {calc.totalCompletedTrips.toLocaleString("en-US")}
                       </span>
-                      <span className="text-[13px] text-blue-200">
-                        of{" "}
-                        <strong className="text-white">
-                          {calc.totalPlannedTrips.toLocaleString("en-US")}
-                        </strong>{" "}
-                        Planned Trips
+                      <span className="text-[12px] text-blue-200">
+                        / <strong className="text-white">{calc.totalPlannedTrips.toLocaleString("en-US")}</strong>
                       </span>
                     </div>
-                    <div
-                      className={`flex flex-wrap items-center ${
-                        spans.combined === 1 ? "gap-x-2 gap-y-0.5 text-[12px]" : "gap-2.5 text-[12px]"
-                      } mt-2 text-blue-100`}
-                    >
-                      <span>
-                        Morning: <strong>{data.pickup.planned.toLocaleString("en-US")}</strong>
-                      </span>
-                      <span className="opacity-40">|</span>
-                      <span>
+                    <div className="text-[11.5px] text-blue-100 mt-1.5 space-y-0.5 leading-snug">
+                      <div>
+                        Morning: <strong>{data.pickup.planned.toLocaleString("en-US")}</strong>{" "}
+                        <span className="opacity-40 mx-1">|</span>
                         Afternoon: <strong>{data.drop.planned.toLocaleString("en-US")}</strong>
-                      </span>
-                      <span className="opacity-40">|</span>
-                      <span>
+                      </div>
+                      <div>
                         Trips Left:{" "}
                         <strong className="text-[#ffd54f]">
                           {calc.tripsLeft.toLocaleString("en-US")}
                         </strong>
-                      </span>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                <div
-                  className={`flex ${
-                    spans.combined === 2
-                      ? "flex-1 max-w-[400px] flex-col items-end justify-center gap-2"
-                      : spans.combined === 1
-                        ? "shrink-0 flex-col items-end justify-center gap-1.5"
-                        : "shrink-0 flex-wrap items-center gap-2.5"
-                  }`}
-                >
-                  {resizeMode && (
-                    <SpanPicker
-                      value={spans.combined}
-                      onChange={(s) => updateSpan("combined", s)}
-                      dark
-                    />
-                  )}
-                  <div
-                    className={`grid ${
-                      spans.combined === 1
-                        ? "grid-cols-2 gap-1"
-                        : spans.combined === 2
-                          ? "w-full grid-cols-2 xl:grid-cols-4 gap-2"
-                          : "grid-cols-4 gap-2"
-                    }`}
-                  >
-                    <div
-                      className={`bg-white/10 border border-white/15 rounded-[4px] text-center ${
-                        spans.combined === 2
-                          ? "px-2.5 py-2.5"
-                          : spans.combined === 1
-                            ? "px-2 py-1.5 min-w-[62px]"
-                            : "px-3 py-2 min-w-[72px]"
-                      }`}
-                    >
-                      <div
-                        className={`${
-                          spans.combined === 1 ? "text-[15px]" : "text-[17px]"
-                        } font-bold text-[#76bf2c] leading-none`}
-                      >
-                        {calc.totalRunningTrips.toLocaleString("en-US")}
-                      </div>
-                      <div className="text-[12px] text-blue-100 mt-1.5">Running</div>
+                {/* Right 2x2 Status Grid utilizing full card height & width */}
+                <div className="grid grid-cols-2 gap-1.5 w-[188px] shrink-0 mr-4">
+                  <div className="bg-white/10 border border-white/15 rounded-[3px] px-2 py-2 text-center">
+                    <div className="text-[15px] font-bold text-[#76bf2c] leading-none">
+                      {calc.totalRunningTrips.toLocaleString("en-US")}
                     </div>
-                    <div
-                      className={`bg-white/10 border border-white/15 rounded-[4px] text-center ${
-                        spans.combined === 2
-                          ? "px-2.5 py-2.5"
-                          : spans.combined === 1
-                            ? "px-2 py-1.5 min-w-[62px]"
-                            : "px-3 py-2 min-w-[72px]"
-                      }`}
-                    >
-                      <div
-                        className={`${
-                          spans.combined === 1 ? "text-[15px]" : "text-[17px]"
-                        } font-bold text-white leading-none`}
-                      >
-                        {calc.totalCompletedTrips.toLocaleString("en-US")}
-                      </div>
-                      <div className="text-[12px] text-blue-100 mt-1.5">Completed</div>
+                    <div className="text-[11px] text-blue-100 mt-1 truncate">Running</div>
+                  </div>
+                  <div className="bg-white/10 border border-white/15 rounded-[3px] px-2 py-2 text-center">
+                    <div className="text-[15px] font-bold text-white leading-none">
+                      {calc.totalCompletedTrips.toLocaleString("en-US")}
                     </div>
-                    <div
-                      className={`bg-white/10 border border-white/15 rounded-[4px] text-center ${
-                        spans.combined === 2
-                          ? "px-2.5 py-2.5"
-                          : spans.combined === 1
-                            ? "px-2 py-1.5 min-w-[62px]"
-                            : "px-3 py-2 min-w-[72px]"
-                      }`}
-                    >
-                      <div
-                        className={`${
-                          spans.combined === 1 ? "text-[15px]" : "text-[17px]"
-                        } font-bold text-[#ffd54f] leading-none`}
-                      >
-                        {calc.totalDelayedTrips.toLocaleString("en-US")}
-                      </div>
-                      <div className="text-[12px] text-blue-100 mt-1.5">Delayed</div>
+                    <div className="text-[11px] text-blue-100 mt-1 truncate">Completed</div>
+                  </div>
+                  <div className="bg-white/10 border border-white/15 rounded-[3px] px-2 py-2 text-center">
+                    <div className="text-[15px] font-bold text-[#ffd54f] leading-none">
+                      {calc.totalDelayedTrips.toLocaleString("en-US")}
                     </div>
-                    <div
-                      className={`bg-white/10 border border-white/15 rounded-[4px] text-center ${
-                        spans.combined === 2
-                          ? "px-2.5 py-2.5"
-                          : spans.combined === 1
-                            ? "px-2 py-1.5 min-w-[62px]"
-                            : "px-3 py-2 min-w-[72px]"
-                      }`}
-                    >
-                      <div
-                        className={`${
-                          spans.combined === 1 ? "text-[15px]" : "text-[17px]"
-                        } font-bold text-[#ff7070] leading-none`}
-                      >
-                        {calc.totalMissedTrips.toLocaleString("en-US")}
-                      </div>
-                      <div className="text-[12px] text-blue-100 mt-1.5">Missed</div>
+                    <div className="text-[11px] text-blue-100 mt-1 truncate">Delayed</div>
+                  </div>
+                  <div className="bg-white/10 border border-white/15 rounded-[3px] px-2 py-2 text-center">
+                    <div className="text-[15px] font-bold text-[#ff7070] leading-none">
+                      {calc.totalMissedTrips.toLocaleString("en-US")}
                     </div>
+                    <div className="text-[11px] text-blue-100 mt-1 truncate">Missed</div>
                   </div>
                 </div>
               </section>
@@ -1108,10 +1012,10 @@ export default function App() {
                 dragProps={getDragProps("drop")}
               />
 
-              {/* 5. FLEET UTILIZATION (4.2.7 · Default 1/4) */}
+              {/* 5. FLEET UTILIZATION (4.2.7 · 1x1 Standard Card) */}
               <section
                 {...getDragProps("fleetUtil")}
-                className={`${SPAN_CLASS[spans.fleetUtil]} ${getDragProps("fleetUtil").className || ""} bg-[#ffffff] border border-[#e5e5e5] rounded-[4px] shadow-[0px_1px_2px_#d2d2d2] p-3.5 flex flex-col justify-between`}
+                className={`${SPAN_CLASS[spans.fleetUtil]} ${getDragProps("fleetUtil").className || ""} bg-[#ffffff] border border-[#e5e5e5] rounded-[4px] shadow-[0px_1px_2px_#d2d2d2] p-3 flex flex-col justify-between overflow-hidden`}
               >
                 <span
                   title="Drag to move widget"
@@ -1119,7 +1023,7 @@ export default function App() {
                 >
                   <FillMove className="w-4 h-4" />
                 </span>
-                <div className="flex items-center justify-between gap-1 mb-2">
+                <div className="flex items-center justify-between gap-1 mb-1">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <FillBus className="w-4 h-4 text-[#1542b7] shrink-0" />
                     <h3 className="text-[14px] font-bold text-[#111111] truncate">
@@ -1136,24 +1040,26 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-evenly gap-4 flex-1 py-1 pl-2">
-                  <ArcGauge
-                    percent={calc.fleetUtilPct}
-                    color="#1542b7"
-                    size={128}
-                    stroke={10}
-                    subtitle="Assigned Fleet"
-                  />
-                  <div className="w-[148px] max-w-[52%] shrink-0 flex flex-col gap-2 min-w-0">
-                    <div className="bg-[#f5f7fb] border border-[#e5e5e5] rounded-[3px] px-2 py-1.5 text-center">
-                      <div className="text-[12px] text-[#4A4A4A]">Operated Buses</div>
-                      <div className="text-[15px] font-bold text-[#1542b7] leading-tight mt-0.5">
+                <div className="flex items-center justify-between gap-2 flex-1 min-w-0">
+                  <div className="flex-1 flex items-center justify-center min-w-0">
+                    <ArcGauge
+                      percent={calc.fleetUtilPct}
+                      color="#1542b7"
+                      size={118}
+                      stroke={10}
+                      subtitle="Assigned Fleet"
+                    />
+                  </div>
+                  <div className="w-[92px] shrink-0 flex flex-col gap-1.5">
+                    <div className="bg-[#f5f7fb] border border-[#e5e5e5] rounded-[3px] px-1.5 py-1 text-center">
+                      <div className="text-[10.5px] text-[#4A4A4A] truncate">Operated</div>
+                      <div className="text-[13.5px] font-bold text-[#1542b7] leading-tight mt-0.5">
                         {data.fleet.vehiclesCompletedOrPartial.toLocaleString("en-US")}
                       </div>
                     </div>
-                    <div className="bg-[#f5f7fb] border border-[#e5e5e5] rounded-[3px] px-2 py-1.5 text-center">
-                      <div className="text-[12px] text-[#4A4A4A]">Assigned Buses</div>
-                      <div className="text-[15px] font-bold text-[#111111] leading-tight mt-0.5">
+                    <div className="bg-[#f5f7fb] border border-[#e5e5e5] rounded-[3px] px-1.5 py-1 text-center">
+                      <div className="text-[10.5px] text-[#4A4A4A] truncate">Assigned</div>
+                      <div className="text-[13.5px] font-bold text-[#111111] leading-tight mt-0.5">
                         {data.fleet.vehiclesAssignedToTrips.toLocaleString("en-US")}
                       </div>
                     </div>
@@ -1161,10 +1067,10 @@ export default function App() {
                 </div>
               </section>
 
-              {/* 6. SEAT UTILIZED (4.2.8 · Default 1/4) */}
+              {/* 6. SEAT UTILIZED (4.2.8 · 1x1 Standard Card) */}
               <section
                 {...getDragProps("seatUtil")}
-                className={`${SPAN_CLASS[spans.seatUtil]} ${getDragProps("seatUtil").className || ""} bg-[#ffffff] border border-[#e5e5e5] rounded-[4px] shadow-[0px_1px_2px_#d2d2d2] p-3.5 flex flex-col justify-between`}
+                className={`${SPAN_CLASS[spans.seatUtil]} ${getDragProps("seatUtil").className || ""} bg-[#ffffff] border border-[#e5e5e5] rounded-[4px] shadow-[0px_1px_2px_#d2d2d2] p-3 flex flex-col justify-between overflow-hidden`}
               >
                 <span
                   title="Drag to move widget"
@@ -1172,7 +1078,7 @@ export default function App() {
                 >
                   <FillMove className="w-4 h-4" />
                 </span>
-                <div className="flex items-center justify-between gap-1 mb-2">
+                <div className="flex items-center justify-between gap-1 mb-1">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <FillUsers className="w-4 h-4 text-[#2e972e] shrink-0" />
                     <h3 className="text-[14px] font-bold text-[#111111] truncate">Seat Utilized</h3>
@@ -1187,24 +1093,26 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-evenly gap-4 flex-1 py-1 pl-2">
-                  <ArcGauge
-                    percent={calc.seatUtilPct}
-                    color="#2e972e"
-                    size={128}
-                    stroke={10}
-                    subtitle="Capacity Used"
-                  />
-                  <div className="w-[148px] max-w-[52%] shrink-0 flex flex-col gap-2 min-w-0">
-                    <div className="bg-[#edf7f1] border border-[#d2eadb] rounded-[3px] px-2 py-1.5 text-center">
-                      <div className="text-[12px] text-[#4A4A4A]">Students Onboard</div>
-                      <div className="text-[15px] font-bold text-[#2e972e] leading-tight mt-0.5">
+                <div className="flex items-center justify-between gap-2 flex-1 min-w-0">
+                  <div className="flex-1 flex items-center justify-center min-w-0">
+                    <ArcGauge
+                      percent={calc.seatUtilPct}
+                      color="#2e972e"
+                      size={118}
+                      stroke={10}
+                      subtitle="Capacity Used"
+                    />
+                  </div>
+                  <div className="w-[92px] shrink-0 flex flex-col gap-1.5">
+                    <div className="bg-[#edf7f1] border border-[#d2eadb] rounded-[3px] px-1.5 py-1 text-center">
+                      <div className="text-[10.5px] text-[#4A4A4A] truncate">Onboard</div>
+                      <div className="text-[13.5px] font-bold text-[#2e972e] leading-tight mt-0.5">
                         {data.seats.studentsOnboard.toLocaleString("en-US")}
                       </div>
                     </div>
-                    <div className="bg-[#f5f7fb] border border-[#e5e5e5] rounded-[3px] px-2 py-1.5 text-center">
-                      <div className="text-[12px] text-[#4A4A4A]">Seat Capacity</div>
-                      <div className="text-[15px] font-bold text-[#111111] leading-tight mt-0.5">
+                    <div className="bg-[#f5f7fb] border border-[#e5e5e5] rounded-[3px] px-1.5 py-1 text-center">
+                      <div className="text-[10.5px] text-[#4A4A4A] truncate">Capacity</div>
+                      <div className="text-[13.5px] font-bold text-[#111111] leading-tight mt-0.5">
                         {data.seats.assignedVehicleCapacity.toLocaleString("en-US")}
                       </div>
                     </div>
@@ -1637,49 +1545,37 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-evenly gap-4 flex-1 py-1 pl-1">
-                  <RingMeter
-                    percent={calc.attendancePct}
-                    color="#27AE60"
-                    trackColor="#e5e7eb"
-                    textColor="#111111"
-                    subColor="#8A8A8A"
-                    size={104}
-                    stroke={10}
-                    label="Present"
-                  />
-                  <div className="w-[168px] max-w-[54%] shrink-0 flex flex-col gap-2 min-w-0">
-                    <div className="bg-[#edf7f1] border border-[#d2eadb] rounded-[3px] px-2.5 py-2 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1 text-[12px] text-[#4A4A4A]">
-                          <FillCheckCircle className="w-3 h-3 text-[#27AE60] shrink-0" />
-                          <span>Present</span>
-                        </div>
-                        <div className="text-[16px] font-bold text-[#27AE60] leading-tight mt-0.5">
-                          {data.attendance.present.toLocaleString("en-US")}
-                        </div>
+                <div className="flex items-center justify-center gap-6 flex-1 py-1 pl-4 min-w-0">
+                  <div className="shrink-0">
+                    <RingMeter
+                      percent={calc.attendancePct}
+                      color="#27AE60"
+                      trackColor="#e5e7eb"
+                      textColor="#111111"
+                      subColor="#8A8A8A"
+                      size={108}
+                      stroke={10}
+                      label="Present"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 w-full max-w-[300px] min-w-0">
+                    <div className="bg-[#edf7f1] border border-[#d2eadb] rounded-[3px] px-3 py-2.5 flex flex-col justify-center">
+                      <div className="flex items-center gap-1 text-[12px] text-[#4A4A4A]">
+                        <FillCheckCircle className="w-3.5 h-3.5 text-[#27AE60] shrink-0" />
+                        <span>Present</span>
                       </div>
-                      <span className="px-1.5 py-0.5 text-[12px] font-bold bg-white/80 text-[#27AE60] border border-[#d2eadb] rounded-[2px] shrink-0">
-                        {calc.attendancePct.toFixed(1)}%
-                      </span>
+                      <div className="text-[18px] font-bold text-[#27AE60] leading-tight mt-1">
+                        {data.attendance.present.toLocaleString("en-US")}
+                      </div>
                     </div>
-                    <div className="bg-[#ffefef] border border-[#f8d0d0] rounded-[3px] px-2.5 py-2 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1 text-[12px] text-[#4A4A4A]">
-                          <FillUserMinus className="w-3 h-3 text-[#ff4545] shrink-0" />
-                          <span>Absent</span>
-                        </div>
-                        <div className="text-[16px] font-bold text-[#ff4545] leading-tight mt-0.5">
-                          {data.attendance.absent.toLocaleString("en-US")}
-                        </div>
+                    <div className="bg-[#ffefef] border border-[#f8d0d0] rounded-[3px] px-3 py-2.5 flex flex-col justify-center">
+                      <div className="flex items-center gap-1 text-[12px] text-[#4A4A4A]">
+                        <FillUserMinus className="w-3.5 h-3.5 text-[#ff4545] shrink-0" />
+                        <span>Absent</span>
                       </div>
-                      <span className="px-1.5 py-0.5 text-[12px] font-bold bg-white/80 text-[#ff4545] border border-[#f8d0d0] rounded-[2px] shrink-0">
-                        {safePercent(
-                          data.attendance.absent,
-                          data.attendance.present + data.attendance.absent
-                        ).toFixed(1)}
-                        %
-                      </span>
+                      <div className="text-[18px] font-bold text-[#ff4545] leading-tight mt-1">
+                        {data.attendance.absent.toLocaleString("en-US")}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1737,58 +1633,46 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <div className="bg-[#edf7f1] border border-[#cde8d6] rounded-[3px] px-3 py-1.5 flex items-center justify-between">
-                    <div>
-                      <div className="text-[12px] text-[#4A4A4A] leading-tight">Picked Up</div>
-                      <div className="text-[16px] font-bold text-[#27AE60] leading-tight mt-0.5">
-                        {data.studentEvents.pickedUp.toLocaleString("en-US")}
-                      </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1 items-stretch">
+                  <div className="bg-[#edf7f1] border border-[#cde8d6] rounded-[3px] px-3 py-2.5 flex flex-col justify-center">
+                    <div className="text-[12px] font-medium text-[#4A4A4A] leading-tight">
+                      Picked Up
                     </div>
-                    <span className="w-7 h-7 rounded-[4px] bg-white/80 border border-[#cde8d6] flex items-center justify-center shrink-0">
-                      <FillCheckCircle className="w-4 h-4 text-[#27AE60]" />
-                    </span>
+                    <div className="text-[18px] font-bold text-[#27AE60] leading-tight mt-1">
+                      {data.studentEvents.pickedUp.toLocaleString("en-US")}
+                    </div>
                   </div>
 
-                  <div className="bg-[#eef4ff] border border-[#d6e4ff] rounded-[3px] px-3 py-1.5 flex items-center justify-between">
-                    <div>
-                      <div className="text-[12px] text-[#4A4A4A] leading-tight">Disembarked</div>
-                      <div className="text-[16px] font-bold text-[#1542b7] leading-tight mt-0.5">
-                        {data.studentEvents.disembarked.toLocaleString("en-US")}
-                      </div>
+                  <div className="bg-[#eef4ff] border border-[#d6e4ff] rounded-[3px] px-3 py-2.5 flex flex-col justify-center">
+                    <div className="text-[12px] font-medium text-[#4A4A4A] leading-tight">
+                      Disembarked
                     </div>
-                    <span className="w-7 h-7 rounded-[4px] bg-white/80 border border-[#d6e4ff] flex items-center justify-center shrink-0">
-                      <FillArrowDownCircle className="w-4 h-4 text-[#1542b7]" />
-                    </span>
+                    <div className="text-[18px] font-bold text-[#1542b7] leading-tight mt-1">
+                      {data.studentEvents.disembarked.toLocaleString("en-US")}
+                    </div>
                   </div>
 
-                  <div className="bg-[#ffefef] border border-[#f8caca] rounded-[3px] px-3 py-1.5 flex items-center justify-between">
-                    <div>
-                      <div className="text-[12px] text-[#4A4A4A] leading-tight">Absent</div>
-                      <div className="text-[16px] font-bold text-[#ff4545] leading-tight mt-0.5">
-                        {data.studentEvents.absent.toLocaleString("en-US")}
-                      </div>
+                  <div className="bg-[#ffefef] border border-[#f8caca] rounded-[3px] px-3 py-2.5 flex flex-col justify-center">
+                    <div className="text-[12px] font-medium text-[#4A4A4A] leading-tight">
+                      Absent
                     </div>
-                    <span className="w-7 h-7 rounded-[4px] bg-white/80 border border-[#f8caca] flex items-center justify-center shrink-0">
-                      <FillUserMinus className="w-4 h-4 text-[#ff4545]" />
-                    </span>
+                    <div className="text-[18px] font-bold text-[#ff4545] leading-tight mt-1">
+                      {data.studentEvents.absent.toLocaleString("en-US")}
+                    </div>
                   </div>
 
-                  <div className="bg-[#fff8e6] border border-[#f2dc9b] rounded-[3px] px-3 py-1.5 flex items-center justify-between">
-                    <div>
-                      <div className="text-[12px] text-[#4A4A4A] leading-tight">Reset</div>
-                      <div className="text-[16px] font-bold text-[#ce9a00] leading-tight mt-0.5">
-                        {data.studentEvents.attendanceReset.toLocaleString("en-US")}
-                      </div>
+                  <div className="bg-[#fff8e6] border border-[#f2dc9b] rounded-[3px] px-3 py-2.5 flex flex-col justify-center">
+                    <div className="text-[12px] font-medium text-[#4A4A4A] leading-tight">
+                      Reset
                     </div>
-                    <span className="w-7 h-7 rounded-[4px] bg-white/80 border border-[#f2dc9b] flex items-center justify-center shrink-0">
-                      <FillRotateCcw className="w-4 h-4 text-[#ce9a00]" />
-                    </span>
+                    <div className="text-[18px] font-bold text-[#ce9a00] leading-tight mt-1">
+                      {data.studentEvents.attendanceReset.toLocaleString("en-US")}
+                    </div>
                   </div>
                 </div>
               </section>
 
-              {/* 16. TRANSPORTED STUDENTS BY CYCLE GRAPH (Default 3/4) */}
+              {/* 16. TRANSPORTED STUDENTS BY CYCLE GRAPH (2x2 Standard Card) */}
               <section
                 {...getDragProps("cycleGraph")}
                 className={`${SPAN_CLASS[spans.cycleGraph]} ${getDragProps("cycleGraph").className || ""} bg-[#ffffff] border border-[#e5e5e5] rounded-[4px] shadow-[0px_1px_2px_#d2d2d2] p-3.5 flex flex-col justify-between`}
@@ -1799,21 +1683,42 @@ export default function App() {
                 >
                   <FillMove className="w-4 h-4" />
                 </span>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eeeeee] pb-2 mb-2">
-                  <div>
-                    <h2 className="text-[15px] font-bold text-[#111111] leading-tight">
+                <div className="border-b border-[#eeeeee] pb-2 mb-2">
+                  <div className="flex items-center justify-between gap-2 pr-6">
+                    <h2 className="text-[15px] font-bold text-[#111111] leading-tight truncate">
                       Transported Students by Cycle
                     </h2>
-                    <span className="text-[12px] text-[#8A8A8A]">
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {resizeMode && (
+                        <SpanPicker
+                          value={spans.cycleGraph}
+                          onChange={(s) => updateSpan("cycleGraph", s)}
+                        />
+                      )}
+                      <select
+                        aria-label="Cycle time period"
+                        value={cycleDateRange}
+                        onChange={(e) =>
+                          setCycleDateRange(e.target.value as "TODAY" | "WEEK" | "MONTH")
+                        }
+                        className="h-[26px] px-2 text-[12px] font-semibold text-[#234292] bg-[#f8f9fc] border border-[#cccccc] rounded-[2px] outline-none cursor-pointer focus:border-[#234292]"
+                      >
+                        <option value="TODAY">Today</option>
+                        <option value="WEEK">5 Days</option>
+                        <option value="MONTH">Month</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 mt-1">
+                    <span className="text-[12px] text-[#8A8A8A] truncate">
                       <strong className="text-[#222222]">
                         {calc.cycleTotalStudents.toLocaleString("en-US")}
                       </strong>{" "}
-                      total rides across cycles ({data.regionLabel})
+                      total rides ({data.regionLabel})
                     </span>
-                  </div>
-
-                  <div className="flex items-center gap-3 pr-6">
-                    <div className="flex items-center gap-2.5 text-[12px]">
+                    <div className="flex items-center gap-2.5 text-[12px] shrink-0">
                       <span className="flex items-center gap-1 font-semibold text-[#4A4A4A]">
                         <span className="w-2.5 h-2.5 rounded-[2px] bg-[#1761D1]" />
                         Male
@@ -1822,30 +1727,6 @@ export default function App() {
                         <span className="w-2.5 h-2.5 rounded-[2px] bg-[#d81b60]" />
                         Female
                       </span>
-                    </div>
-
-                    {resizeMode && (
-                      <SpanPicker
-                        value={spans.cycleGraph}
-                        onChange={(s) => updateSpan("cycleGraph", s)}
-                      />
-                    )}
-
-                    <div className="inline-flex border border-[#cccccc] rounded-[2px] overflow-hidden text-[12px]">
-                      {(["TODAY", "WEEK", "MONTH"] as const).map((range) => (
-                        <button
-                          key={range}
-                          type="button"
-                          onClick={() => setCycleDateRange(range)}
-                          className={`px-2.5 py-1 font-semibold cursor-pointer transition-colors ${
-                            cycleDateRange === range
-                              ? "bg-[#234292] text-white"
-                              : "bg-white text-[#4A4A4A] hover:bg-[#f5f5f5]"
-                          }`}
-                        >
-                          {range === "TODAY" ? "Today" : range === "WEEK" ? "5 Days" : "Month"}
-                        </button>
-                      ))}
                     </div>
                   </div>
                 </div>
@@ -1864,8 +1745,8 @@ export default function App() {
                   ))}
                 </div>
 
-                <div className="h-[436px] min-h-[436px] w-full">
-                  <ResponsiveContainer width="100%" height={436}>
+                <div className="h-[242px] min-h-[242px] w-full">
+                  <ResponsiveContainer width="100%" height={242}>
                     <BarChart
                       data={calc.scaledCycles}
                       margin={{ top: 10, right: 12, left: 0, bottom: 4 }}
